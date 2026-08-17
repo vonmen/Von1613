@@ -1,0 +1,217 @@
+%% transition.m — P(x1|x0), P(x3|x1) + CK Direct vs CK
+
+clear; clc; close all;
+rng(18);
+
+data_dir = fullfile(fileparts(mfilename('fullpath')), 'data');
+addpath(fileparts(mfilename('fullpath')));
+
+domain = [-6, 6];
+bins_cond = 50;
+nmesh_cond = 300;
+nreplicates = 600;
+perc = [0.275, 0.5, 0.975];
+plot_bin_ratio = 0.1:0.1:0.9;
+ck_bins = 100;
+ck_timescale = 1;
+
+Ss = load(fullfile(data_dir, 'Lake_Mendota_author_case2_r4_clip_for_levy.mat'), ...
+    'x_rarify4_clip', 'dt', 'dt_unit');
+Sc = load(fullfile(data_dir, 'Lake_Mendota_author_case2_C_levy.mat'), 'C_levy_lake_author');
+S1 = load(fullfile(data_dir, 'Lake_Mendota_author_case2_D1_levy.mat'), 'D1_levy_lake_author');
+S2 = load(fullfile(data_dir, 'Lake_Mendota_author_case2_D2_levy.mat'), 'D2_levy_lake_author');
+p = load(fullfile(data_dir, 'Lake_Mendota_author_case2_Levy_Params.mat'), 'levy_params').levy_params;
+
+x_data = Ss.x_rarify4_clip(:);
+x_data = x_data(isfinite(x_data) & x_data >= domain(1) & x_data <= domain(2));
+C = Sc.C_levy_lake_author(:).';
+D1 = S1.D1_levy_lake_author(:).';
+D2 = S2.D2_levy_lake_author(:).';
+alpha = min(max(p.alpha, 1.05), 1.99);
+
+fprintf('Loaded data: N=%d, dt=%g %s\n', numel(x_data), Ss.dt, char(Ss.dt_unit));
+fprintf('Levy params: alpha=%.4f beta=%.4f sigma=%.4f\n', alpha, p.beta, p.sigma);
+
+y0 = x_data(randi(numel(x_data), nreplicates, 1));
+simul = simulate_levy_paths(C, D1, D2, alpha, p.beta, p.sigma, Ss.dt, numel(x_data), y0, domain);
+
+res1 = condition_pair_distr(x_data, simul, 1, 2, domain, bins_cond, nmesh_cond, perc);
+res2 = condition_pair_distr(x_data, simul, 2, 4, domain, bins_cond, nmesh_cond, perc);
+
+[p31_data, pck_data, C_ck] = CK_local(x_data, domain, ck_bins, ck_timescale);
+[p31_mod, pck_mod] = CK_local(simul(:, 1), domain, ck_bins, ck_timescale);
+d_data = ck_distance(C_ck, p31_data, pck_data);
+d_mod = ck_distance(C_ck, p31_mod, pck_mod);
+fprintf('CK TimeScale=%d | data chi2=%.4f L1=%.4f | model chi2=%.4f L1=%.4f\n', ...
+    ck_timescale, d_data.chi2, d_data.l1, d_mod.chi2, d_mod.l1);
+
+fig = figure('Color', 'w', 'Position', [40, 40, 900, 500], 'Name', 'Lake case2 transition + CK');
+tlo = tiledlayout(fig, 2, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
+ax = gobjects(1, 4);
+for k = 1:4, ax(k) = nexttile(tlo, k); end
+plot_conditional_overlay(ax(1), res1, plot_bin_ratio, [0, 2.8]);
+plot_conditional_overlay(ax(2), res2, plot_bin_ratio, [0, 2.8]);
+plot_ck_overlay(ax(3), C_ck, p31_data, pck_data, [0.1 0.25 0.85], [0.1 0.6 0.1]);
+plot_ck_overlay(ax(4), C_ck, p31_mod, pck_mod, [0.85 0.2 0.2], [0.25 0.25 0.25]);
+labs_x = {'$x_1$', '$x_3$', '$x_3$', '$x_3$'};
+labs_y = {'$P(x_1|x_0)$', '$P(x_3|x_1)$', '$P(x_3|x_1)$', '$P(x_3|x_1)$'};
+tags = 'ABCD';
+for k = 1:4
+    xlabel(ax(k), labs_x{k}, 'Interpreter', 'latex');
+    ylabel(ax(k), labs_y{k}, 'Interpreter', 'latex');
+    add_panel_tag(ax(k), tags(k));
+end
+fprintf('Done transition.m\n');
+
+function simul = simulate_levy_paths(C, D1, D2, alpha, beta, sigma, dt, n_time, y0, domain)
+ok = isfinite(C) & isfinite(D1) & isfinite(D2);
+C = C(ok); D1 = D1(ok); D2 = D2(ok);
+simul = zeros(n_time, numel(y0));
+simul(1,:) = y0(:).';
+for t = 2:n_time
+    x = simul(t-1,:);
+    f = interp1(C, D1, x, 'linear', 'extrap');
+    g2 = max(interp1(C, D2, x, 'linear', 'extrap'), 1e-8);
+    dW = sqrt(g2*dt).*randn(size(x));
+    dL = sigma*dt^(1/alpha).*stblrnd(alpha, beta, 1, 0, size(x));
+    simul(t,:) = reflect_bounds(x + f*dt + dW + dL, domain);
+end
+end
+
+function x = reflect_bounds(x, domain)
+for k = 1:8
+    low = x < domain(1); x(low) = 2*domain(1) - x(low);
+    high = x > domain(2); x(high) = 2*domain(2) - x(high);
+    if ~any(x < domain(1) | x > domain(2)), break; end
+end
+x = min(max(x, domain(1)), domain(2));
+end
+
+function res = condition_pair_distr(data, simul, cond_t, resp_t, domain, bins, nmesh, perc)
+lag = resp_t - cond_t;
+centers = linspace(domain(1), domain(2), bins);
+mesh = linspace(domain(1), domain(2), nmesh);
+hw = (centers(2)-centers(1))/2;
+[datadistr, sizes] = kde_by_bin(data(cond_t:end-lag), data(resp_t:end), centers, hw, mesh);
+modeldistr = cell(bins, 1);
+nrep = size(simul, 2);
+for i = 1:bins
+    F = zeros(nrep, numel(mesh));
+    for j = 1:nrep
+        use = simul(cond_t:end-lag, j) > centers(i)-hw & simul(cond_t:end-lag, j) < centers(i)+hw;
+        vals = simul(resp_t:end, j); vals = vals(use); vals = vals(isfinite(vals));
+        F(j,:) = normalized_kde(vals, mesh);
+    end
+    modeldistr{i} = quantile(F, perc);
+end
+res = struct('bincenters', centers, 'mesh', mesh, 'datadistr', {datadistr}, ...
+    'modeldistr', {modeldistr}, 'sizes', sizes);
+end
+
+function [distr, sizes] = kde_by_bin(x0, x1, centers, hw, mesh)
+distr = cell(numel(centers), 1);
+sizes = zeros(numel(centers), 1);
+for i = 1:numel(centers)
+    vals = x1(x0 > centers(i)-hw & x0 < centers(i)+hw);
+    vals = vals(isfinite(vals));
+    sizes(i) = numel(vals);
+    distr{i} = normalized_kde(vals, mesh);
+end
+end
+
+function F = normalized_kde(values, mesh)
+if isempty(values)
+    F = zeros(size(mesh));
+    return;
+end
+F = ksdensity(values(:), mesh);
+F = F / trapz(mesh, F);
+end
+
+function plot_conditional_overlay(ax, res, ratio_list, y_lim)
+hold(ax, 'on'); grid(ax, 'on'); box(ax, 'on');
+nb = numel(res.bincenters);
+pick = unique(max(1, min(nb, round(ratio_list*nb))));
+dx = res.bincenters(2)-res.bincenters(1);
+h_model = gobjects(1); h_data = gobjects(1);
+for i = 1:numel(pick)
+    b = pick(i);
+    if res.sizes(b) <= 50, continue; end
+    lo = res.bincenters(b)-dx/2; hi = res.bincenters(b)+dx/2;
+    fill(ax, [lo lo hi hi], [0 y_lim(2) y_lim(2) 0], [0.92 0.92 0.92], ...
+        'EdgeColor', 'none', 'HandleVisibility', 'off');
+    dist = res.modeldistr{b};
+    fill(ax, [res.mesh fliplr(res.mesh)], [dist(1,:) fliplr(dist(3,:))], ...
+        [1 0.70 0.70], 'EdgeColor', 'none', 'HandleVisibility', 'off');
+    h_model = plot(ax, res.mesh, dist(2,:), '-', 'Color', [0.85 0.2 0.2], 'LineWidth', 1.2);
+    h_data = plot(ax, res.mesh, res.datadistr{b}, '-', 'Color', [0.1 0.25 0.85], 'LineWidth', 1.1);
+end
+xlim(ax, [min(res.mesh), max(res.mesh)]); ylim(ax, y_lim);
+legend(ax, [h_model h_data], {'Model', 'Data'}, 'Location', 'northeast', 'Box', 'off');
+end
+
+function [p_31, p_ck, C] = CK_local(data, domain, bins, TimeScale)
+data = data(:).';
+data = data(isfinite(data) & data >= domain(1) & data <= domain(2));
+imax = find(data == max(data), 1, 'first');
+data(imax) = data(imax) - 1e-6 * range(data);
+x = linspace(domain(1), domain(2), bins + 1);
+dx = x(2) - x(1);
+C = x(1:end-1) + dx/2;
+y = linspace(C(1), C(end), bins);
+P_x3x1 = cond_future_kde(data, C, dx, 2*TimeScale, y);
+P_x3x2 = cond_future_kde(data, C, dx, TimeScale, y);
+[Xq, Yq] = meshgrid(y, y);
+X = repmat(C, [bins 1]);
+Y = repmat(y', [1 bins]);
+p_32 = interp2(X, Y, P_x3x2, Xq, Yq, 'cubic', 0);
+p_ck = zeros(bins);
+for i = 1:bins
+    for j = 1:bins
+        p_ck(i, j) = trapz(y, p_32(i, :) .* p_32(:, j)');
+    end
+end
+for j = 1:bins
+    p_ck(:, j) = p_ck(:, j) / trapz(y, p_ck(:, j));
+end
+p_31 = interp2(X, Y, P_x3x1, Xq, Yq, 'cubic', 0);
+end
+
+function P = cond_future_kde(data, C, dx, lag, y)
+P = zeros(numel(y), numel(C));
+for i = 1:numel(C)
+    idx = find(data(1:end-lag) >= C(i)-dx/2 & data(1:end-lag) < C(i)+dx/2);
+    P(:, i) = normalized_kde(data(idx + lag), y);
+end
+end
+
+function d = ck_distance(Ck, p31, pck)
+F = (p31 - pck).^2 ./ max(p31 + pck, 1e-12);
+F(~isfinite(F)) = 0;
+d.chi2 = trapz(Ck, trapz(Ck, F, 1));
+d.l1 = trapz(Ck, trapz(Ck, abs(p31 - pck), 1));
+end
+
+function plot_ck_overlay(ax, Ck, p31, pck, color_direct, color_ck)
+hold(ax, 'on'); grid(ax, 'on'); box(ax, 'on');
+z = linspace(Ck(1), Ck(end), size(p31, 1));
+n = size(p31, 2);
+pick = unique(max(1, min(n, round((0.1:0.1:0.9)*n))));
+dx = Ck(2) - Ck(1);
+h_direct = gobjects(1); h_ck = gobjects(1);
+for jj = 1:numel(pick)
+    x1i = pick(jj);
+    fill(ax, [Ck(x1i)-dx/2 Ck(x1i)-dx/2 Ck(x1i)+dx/2 Ck(x1i)+dx/2], [0 4 4 0], ...
+        [0.92 0.92 0.92], 'EdgeColor', 'none', 'HandleVisibility', 'off');
+    h_direct = plot(ax, z, p31(:, x1i), '-', 'Color', color_direct, 'LineWidth', 1.0);
+    h_ck = plot(ax, z, pck(:, x1i), '-', 'Color', color_ck, 'LineWidth', 1.0);
+end
+xlim(ax, [Ck(1), Ck(end)]); ylim(ax, [0 4]);
+legend(ax, [h_direct, h_ck], {'Direct', 'CK'}, 'Location', 'northeast', 'Box', 'off');
+end
+
+function add_panel_tag(ax, tag)
+text(ax, 0.02, 0.98, tag, 'Units', 'normalized', ...
+    'HorizontalAlignment', 'left', 'VerticalAlignment', 'top', ...
+    'FontWeight', 'bold', 'FontSize', 12, 'FontName', 'Arial');
+end
