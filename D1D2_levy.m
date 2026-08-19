@@ -55,11 +55,17 @@ x_clip = x_data(x_data >= xlim_state(1) & x_data <= xlim_state(2));
 fig = figure('Color', 'w', 'Position', [40, 40, 780, 480], ...
     'Name', 'Lake case2 Levy drift diffusion density');
 tlo = tiledlayout(fig, 3, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
-plot_d1_panel(nexttile(tlo, 1), x_grid, D1_g, col_levy, xlim_state);
-plot_d2_panel(nexttile(tlo, 2), x_grid, D2_g, col_levy, xlim_state);
-plot_density_panel(nexttile(tlo, 3), x_grid, ...
+ax1 = nexttile(tlo, 1);
+plot_d1_panel(ax1, x_grid, D1_g, col_levy, xlim_state);
+add_panel_tag(ax1, 'A');
+ax2 = nexttile(tlo, 2);
+plot_d2_panel(ax2, x_grid, D2_g, col_levy, xlim_state);
+add_panel_tag(ax2, 'B');
+ax3 = nexttile(tlo, 3);
+plot_density_panel(ax3, x_grid, ...
     normalized_kde(x_clip, x_grid), normalized_kde(x_levy, x_grid), ...
     col_data, col_levy, xlim_state);
+add_panel_tag(ax3, 'C');
 fprintf('Done D1D2_levy.m\n');
 
 function km = estimate_levy_km(X, dX, dt, bins, h_scale, min_pts, alpha, beta, sigma, k_a, eps_jump)
@@ -109,6 +115,12 @@ end
 
 function s = fmt_zeros(v)
 s = strtrim(sprintf('%.3f ', v));
+end
+
+function add_panel_tag(ax, tag)
+text(ax, 0.02, 0.98, tag, 'Units', 'normalized', ...
+    'HorizontalAlignment', 'left', 'VerticalAlignment', 'top', ...
+    'FontWeight', 'bold', 'FontSize', 12, 'FontName', 'Arial');
 end
 
 function plot_d1_panel(ax, x, D1, col, xlim_plot)
