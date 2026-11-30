@@ -1,4 +1,4 @@
-%% transition.m — P(x1|x0), P(x3|x1) + CK Direct vs CK
+%% transition.m — P(x1|x0), P(x3|x1) + CK Direct vs CK —  Fig 3
 
 clear; clc; close all;
 rng(18);
@@ -9,8 +9,8 @@ addpath(fileparts(mfilename('fullpath')));
 domain = [-6, 6];
 bins_cond = 50;
 nmesh_cond = 300;
-nreplicates = 600;
-perc = [0.275, 0.5, 0.975];
+nreplicates = 6000;
+perc = [0.025, 0.5, 0.975];
 plot_bin_ratio = 0.1:0.1:0.9;
 ck_bins = 100;
 ck_timescale = 1;
@@ -53,6 +53,8 @@ plot_conditional_overlay(ax(1), res1, plot_bin_ratio, [0, 2.8]);
 plot_conditional_overlay(ax(2), res2, plot_bin_ratio, [0, 2.8]);
 plot_ck_overlay(ax(3), C_ck, p31_data, pck_data, [0.1 0.25 0.85], [0.1 0.6 0.1]);
 plot_ck_overlay(ax(4), C_ck, p31_mod, pck_mod, [0.85 0.2 0.2], [0.25 0.25 0.25]);
+title(ax(3), 'CK test on data: Direct vs CK', 'FontWeight','normal','FontSize',10);
+title(ax(4), 'CK test on model: Direct vs CK', 'FontWeight','normal','FontSize',10);
 labs_x = {'$x_1$', '$x_3$', '$x_3$', '$x_3$'};
 labs_y = {'$P(x_1|x_0)$', '$P(x_3|x_1)$', '$P(x_3|x_1)$', '$P(x_3|x_1)$'};
 tags = 'ABCD';
@@ -62,6 +64,15 @@ for k = 1:4
     add_panel_tag(ax(k), tags(k));
 end
 fprintf('Done transition.m\n');
+
+% ---- export (added) ----
+out_dir = fullfile(fileparts(mfilename('fullpath')),'figures_out');
+if ~isfolder(out_dir), mkdir(out_dir); end
+exportgraphics(fig, fullfile(out_dir,'Fig3.png'), 'Resolution', 600);
+exportgraphics(fig, fullfile(out_dir,'Fig3.pdf'), 'ContentType','vector');
+exportgraphics(fig, fullfile(out_dir,'Fig3.eps'), 'ContentType','vector');
+fprintf('saved Fig3\n');
+
 
 function simul = simulate_levy_paths(C, D1, D2, alpha, beta, sigma, dt, n_time, y0, domain)
 ok = isfinite(C) & isfinite(D1) & isfinite(D2);
@@ -141,13 +152,14 @@ for i = 1:numel(pick)
     fill(ax, [lo lo hi hi], [0 y_lim(2) y_lim(2) 0], [0.92 0.92 0.92], ...
         'EdgeColor', 'none', 'HandleVisibility', 'off');
     dist = res.modeldistr{b};
-    fill(ax, [res.mesh fliplr(res.mesh)], [dist(1,:) fliplr(dist(3,:))], ...
-        [1 0.70 0.70], 'EdgeColor', 'none', 'HandleVisibility', 'off');
+    h_band = fill(ax, [res.mesh fliplr(res.mesh)], [dist(1,:) fliplr(dist(3,:))], ...
+        [1 0.70 0.70], 'EdgeColor', 'none');
     h_model = plot(ax, res.mesh, dist(2,:), '-', 'Color', [0.85 0.2 0.2], 'LineWidth', 1.2);
     h_data = plot(ax, res.mesh, res.datadistr{b}, '-', 'Color', [0.1 0.25 0.85], 'LineWidth', 1.1);
 end
 xlim(ax, [min(res.mesh), max(res.mesh)]); ylim(ax, y_lim);
-legend(ax, [h_model h_data], {'Model', 'Data'}, 'Location', 'northeast', 'Box', 'off');
+legend(ax, [h_band h_model h_data], {'95% Confidence', 'Model', 'Data'}, ...
+    'Location', 'northeast', 'Box', 'off');
 end
 
 function [p_31, p_ck, C] = CK_local(data, domain, bins, TimeScale)

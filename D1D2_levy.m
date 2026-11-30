@@ -34,12 +34,14 @@ levy_km_meta = struct( ...
     'h_bw', km.h_bw, 'eps_jump', eps_jump, 'R_levy', km.R, 'S_levy', km.S, ...
     'dt', S.dt, 'dt_unit', char(S.dt_unit), 'levy_params', p, ...
     'source', series_file, 'meta', S.meta, 'zero_crossings', zc, ...
-    'D2_formula', '2*D2_raw - S');
+    'D2_formula', 'D2_raw - S');
 
 save(fullfile(data_dir, 'Lake_Mendota_author_case2_C_levy.mat'), 'C_levy_lake_author', 'levy_km_meta');
 save(fullfile(data_dir, 'Lake_Mendota_author_case2_D1_levy.mat'), 'D1_levy_lake_author', 'levy_km_meta');
 save(fullfile(data_dir, 'Lake_Mendota_author_case2_D2_levy.mat'), 'D2_levy_lake_author', 'levy_km_meta');
 
+% Keep the simulation domain explicit and independent of the plot window.
+simulation_bounds = [-6, 6];
 xlim_state = [-6, 6];
 col_levy = [0.92, 0.45, 0.18];
 col_data = [0.20, 0.20, 0.20];
@@ -49,24 +51,36 @@ D1_g = interp1(km.C, km.D1, x_grid, 'linear', NaN);
 D2_g = interp1(km.C, km.D2, x_grid, 'linear', NaN);
 alpha = min(max(p.alpha, 1.05), 1.99);
 x_levy = simulate_levy_series(x_grid, D1_g, D2_g, alpha, p.beta, p.sigma, ...
-    S.dt, 15000, 80000, median(x_data, 'omitnan'), xlim_state);
+    S.dt, 15000, 80000, median(x_data, 'omitnan'), simulation_bounds);
 x_clip = x_data(x_data >= xlim_state(1) & x_data <= xlim_state(2));
 
 fig = figure('Color', 'w', 'Position', [40, 40, 780, 480], ...
     'Name', 'Lake case2 Levy drift diffusion density');
 tlo = tiledlayout(fig, 3, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
 ax1 = nexttile(tlo, 1);
-plot_d1_panel(ax1, x_grid, D1_g, col_levy, xlim_state);
+plot_d1_panel(ax1, x_grid, D1_g/4, col_levy, xlim_state);   % per-step -> per-minute
 add_panel_tag(ax1, 'A');
 ax2 = nexttile(tlo, 2);
-plot_d2_panel(ax2, x_grid, D2_g, col_levy, xlim_state);
+plot_d2_panel(ax2, x_grid, D2_g/4, col_levy, xlim_state);   % per-step -> per-minute
 add_panel_tag(ax2, 'B');
 ax3 = nexttile(tlo, 3);
-plot_density_panel(ax3, x_grid, ...
-    normalized_kde(x_clip, x_grid), normalized_kde(x_levy, x_grid), ...
-    col_data, col_levy, xlim_state);
+pd_data = normalized_kde(x_clip, x_grid); pd_model = normalized_kde(x_levy, x_grid);
+plot_density_panel(ax3, x_grid, pd_data, pd_model, col_data, col_levy, xlim_state);
+xu = zc(2);
+P_low_d  = mean(x_clip  < xu); P_high_d = 1 - P_low_d;
+P_low_m  = mean(x_levy  < xu); P_high_m = 1 - P_low_m;
+pk_d = x_grid(find(pd_data == max(pd_data), 1)); pk_m = x_grid(find(pd_model == max(pd_model), 1));
 add_panel_tag(ax3, 'C');
 fprintf('Done D1D2_levy.m\n');
+
+% ---- export (added) ----
+out_dir = fullfile(fileparts(mfilename('fullpath')),'figures_out');
+if ~isfolder(out_dir), mkdir(out_dir); end
+exportgraphics(fig, fullfile(out_dir,'Fig2.png'), 'Resolution', 600);
+exportgraphics(fig, fullfile(out_dir,'Fig2.pdf'), 'ContentType','vector');
+exportgraphics(fig, fullfile(out_dir,'Fig2.eps'), 'ContentType','vector');
+fprintf('saved Fig2\n');
+
 
 function km = estimate_levy_km(X, dX, dt, bins, h_scale, min_pts, alpha, beta, sigma, k_a, eps_jump)
 use = abs(dX) < eps_jump;
@@ -81,7 +95,7 @@ K = @(z) ((2-alpha)./(pi*(1+z.^2))) + ((alpha-1)./(2*sqrt(pi))).*exp(-z.^2/4);
 
 R = (k_a * beta * sigma^alpha * eps_jump^(1-alpha)) / (1-alpha);
 S = (k_a * sigma^alpha * eps_jump^(2-alpha)) / (2-alpha);
-km = struct('C', C, 'D1', D1_raw - R, 'D2', 2*D2_raw - S, 'R', R, 'S', S, 'h_bw', h);
+km = struct('C', C, 'D1', D1_raw - R, 'D2', D2_raw - S, 'R', R, 'S', S, 'h_bw', h);
 end
 
 function [D1, D2] = km_moments(C, X, dX, dt, h, K, min_pts)
@@ -128,13 +142,13 @@ axes(ax); hold on;
 plot(x, D1, '-', 'Color', col, 'LineWidth', 1.5);
 mark_equilibria(ax, x, D1);
 yline(0, 'k--', 'LineWidth', 0.8);
-grid on; box on; ylabel('drift'); xlim(xlim_plot);
+grid on; box on; ylabel('drift f(x) [1/min]'); xlim(xlim_plot);
 end
 
 function plot_d2_panel(ax, x, D2, col, xlim_plot)
 axes(ax); hold on;
 plot(x, D2, '-', 'Color', col, 'LineWidth', 1.5);
-grid on; box on; ylabel('diffusion'); xlim(xlim_plot);
+grid on; box on; ylabel('diffusion \lambda^2(x) [1/min]'); xlim(xlim_plot);
 ok = isfinite(D2) & x >= xlim_plot(1) & x <= xlim_plot(2);
 ylim(ax, [min(min(D2(ok)), 0), max(D2(ok)) * 1.12]);
 end
@@ -143,7 +157,7 @@ function plot_density_panel(ax, x, pdf_data, pdf_model, col_data, col_model, xli
 axes(ax); hold on;
 plot(x, pdf_data, '-', 'Color', col_data, 'LineWidth', 1.6);
 plot(x, pdf_model, '-', 'Color', col_model, 'LineWidth', 1.4);
-grid on; box on; ylabel('PDF'); xlabel('state x'); xlim(xlim_plot);
+grid on; box on; ylabel('PDF'); xlabel('standardized level b_t/s_t'); xlim(xlim_plot);
 legend({'Data', 'Levy model'}, 'Location', 'northeast', 'Box', 'off');
 end
 
@@ -177,7 +191,7 @@ end
 function x_keep = simulate_levy_series(C, D1, D2, alpha, beta, sigma, dt, n_burn, n_keep, x0, bounds)
 n_total = n_burn + n_keep;
 x = zeros(n_total, 1);
-x(1) = x0;
+x(1) = min(max(x0, bounds(1)), bounds(2));
 C = C(:).'; D1 = D1(:).'; D2 = D2(:).';
 v = isfinite(C) & isfinite(D1) & isfinite(D2);
 Cq = C(v); D1q = D1(v); D2q = D2(v);
@@ -187,14 +201,9 @@ for t = 2:n_total
     d2 = max(interp1(Cq, D2q, xp, 'linear', 'extrap'), 1e-8);
     dW = sqrt(d2*dt) * randn();
     dL = sigma * (dt^(1/alpha)) * stblrnd(alpha, beta, 1, 0);
-    x(t) = reflect_scalar(xp + f*dt + dW + dL, bounds(1), bounds(2));
+    x_raw = xp + f*dt + dW + dL;
+    % Project an overshoot to the endpoint it crossed.
+    x(t) = min(max(x_raw, bounds(1)), bounds(2));
 end
 x_keep = x(n_burn+1:end);
-end
-
-function x = reflect_scalar(x, L, R)
-for k = 1:8
-    if x < L, x = 2*L-x; elseif x > R, x = 2*R-x; else, break; end
-end
-x = min(max(x, L), R);
 end

@@ -63,13 +63,22 @@ title(tlo, 'Lake Mendota', 'FontWeight', 'normal', 'FontName', 'Arial', 'FontSiz
 ax1 = nexttile(tlo, 1);
 plot(ax1, t_raw(in_raw), x_raw(in_raw), '-', 'Color', col, 'LineWidth', 0.5);
 style_panel(ax1, t_raw(in_raw), x_raw(in_raw), 'A', [t_lo, t_hi]);
-ylabel(ax1, 'Phycocyanin');
+ylabel(ax1, 'Phycocyanin (RFU)');
 
 ax2 = nexttile(tlo, 2);
 plot(ax2, t_proc(in_proc), x_proc(in_proc), '-', 'Color', col, 'LineWidth', 0.9);
 style_panel(ax2, t_proc(in_proc), x_proc(in_proc), 'B', [t_lo, t_hi]);
-xlabel(ax2, 'Time (day)');
-ylabel(ax2, 'Phycocyanin level');
+xlabel(ax2, 'Time (day of year, 2011)');
+ylabel(ax2, 'Standardized level');
+
+% ---- export (added) ----
+out_dir = fullfile(fileparts(mfilename('fullpath')),'figures_out');
+if ~isfolder(out_dir), mkdir(out_dir); end
+exportgraphics(fig, fullfile(out_dir,'Fig1.png'), 'Resolution', 600);
+exportgraphics(fig, fullfile(out_dir,'Fig1.pdf'), 'ContentType','vector');
+exportgraphics(fig, fullfile(out_dir,'Fig1.eps'), 'ContentType','vector');
+fprintf('saved Fig1\n');
+
 
 function style_panel(ax, t, x, label, t_win)
 box(ax, 'on');
