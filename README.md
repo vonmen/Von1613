@@ -4,7 +4,7 @@ MATLAB code for Figures 1–6 of the paper.
 
 ## Run the code
 
-Open the repository folder in MATLAB R2020b. The code uses Statistics and Machine Learning Toolbox and Signal Processing Toolbox (Figure 4).
+Open the repository folder in MATLAB. The code uses Statistics and Machine Learning Toolbox and Signal Processing Toolbox (Figure 4).
 
 Put these two files in `data/`:
 
