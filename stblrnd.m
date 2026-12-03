@@ -46,11 +46,15 @@ end
 
 
 % Get output size
-[err, sizeOut] = genOutsize(4,alpha,beta,gamma,delta,varargin{:});
-if err > 0
-    error('stats:stblrnd:InputSizeMismatch','Size information is inconsistent.');
+if isempty(varargin)
+    sizeOut = [1 1];
+else
+    try
+        sizeOut = size(zeros(varargin{:}));
+    catch
+        error('stats:stblrnd:InputSizeMismatch','Size information is inconsistent.');
+    end
 end
-
 
 %---Generate sample----
 
@@ -99,27 +103,3 @@ else
 end
 
 end
-
-
-%====  function to find output size ======%
-function [err, commonSize, numElements] = genOutsize(nparams,varargin)
-    try
-        tmp = 0;
-        for argnum = 1:nparams
-            tmp = tmp + varargin{argnum};
-        end
-        if nargin > nparams+1
-            tmp = tmp + zeros(varargin{nparams+1:end});
-        end
-        err = 0;
-        commonSize = size(tmp);
-        numElements = numel(tmp);
-
-    catch
-        err = 1;
-        commonSize = [];
-        numElements = 0;
-    end
-end
-
-

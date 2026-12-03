@@ -1,6 +1,7 @@
-%% transition.m — P(x1|x0), P(x3|x1) + CK Direct vs CK —  Fig 3
+%% Figure 3. Conditional transition densities and Chapman–Kolmogorov comparison.
 
-clear; clc; close all;
+function transition
+clc; close all;
 rng(18);
 
 data_dir = fullfile(fileparts(mfilename('fullpath')), 'data');
@@ -9,35 +10,46 @@ addpath(fileparts(mfilename('fullpath')));
 domain = [-6, 6];
 bins_cond = 50;
 nmesh_cond = 300;
-nreplicates = 6000;
+nreplicates = 6000; % Independent long trajectories for panel B.
+matched_replicates = 6000;% trajectories for panel A
+
+matched_dt = 0.25;
+
+matched_bandwidth = 0.15;
+
 perc = [0.025, 0.5, 0.975];
 plot_bin_ratio = 0.1:0.1:0.9;
 ck_bins = 100;
 ck_timescale = 1;
 
-Ss = load(fullfile(data_dir, 'Lake_Mendota_author_case2_r4_clip_for_levy.mat'), ...
-    'x_rarify4_clip', 'dt', 'dt_unit');
-Sc = load(fullfile(data_dir, 'Lake_Mendota_author_case2_C_levy.mat'), 'C_levy_lake_author');
-S1 = load(fullfile(data_dir, 'Lake_Mendota_author_case2_D1_levy.mat'), 'D1_levy_lake_author');
-S2 = load(fullfile(data_dir, 'Lake_Mendota_author_case2_D2_levy.mat'), 'D2_levy_lake_author');
-p = load(fullfile(data_dir, 'Lake_Mendota_author_case2_Levy_Params.mat'), 'levy_params').levy_params;
+%% Load observations and model
+Ss = load(fullfile(data_dir, 'Lake_Mendota_r4_clip.mat'), ...
+    'x_rarify4_clip', 'dt', 'dt_unit', 'Age_day', 'meta');
+Sc = load(fullfile(data_dir, 'Lake_Mendota_C_levy.mat'), 'C_levy');
+S1 = load(fullfile(data_dir, 'Lake_Mendota_D1_levy.mat'), 'D1_levy');
+S2 = load(fullfile(data_dir, 'Lake_Mendota_D2_levy.mat'), 'D2_levy');
+p = load(fullfile(data_dir, 'Lake_Mendota_Levy_Params.mat'), 'levy_params').levy_params;
 
 x_data = Ss.x_rarify4_clip(:);
 x_data = x_data(isfinite(x_data) & x_data >= domain(1) & x_data <= domain(2));
-C = Sc.C_levy_lake_author(:).';
-D1 = S1.D1_levy_lake_author(:).';
-D2 = S2.D2_levy_lake_author(:).';
+C = Sc.C_levy(:).';
+D1 = S1.D1_levy(:).';
+D2 = S2.D2_levy(:).';
 alpha = min(max(p.alpha, 1.05), 1.99);
 
 fprintf('Loaded data: N=%d, dt=%g %s\n', numel(x_data), Ss.dt, char(Ss.dt_unit));
 fprintf('Levy params: alpha=%.4f beta=%.4f sigma=%.4f\n', alpha, p.beta, p.sigma);
 
+%% Simulate and estimate transition densities
 y0 = x_data(randi(numel(x_data), nreplicates, 1));
 simul = simulate_levy_paths(C, D1, D2, alpha, p.beta, p.sigma, Ss.dt, numel(x_data), y0, domain);
 
-res1 = condition_pair_distr(x_data, simul, 1, 2, domain, bins_cond, nmesh_cond, perc);
-res2 = condition_pair_distr(x_data, simul, 2, 4, domain, bins_cond, nmesh_cond, perc);
+res2 = condition_pair_distr(x_data, simul, 2, 4, domain, bins_cond, nmesh_cond, perc, plot_bin_ratio);
 
+res1 = matched_density(Ss, C, D1, D2, p, 1, domain, bins_cond, perc, ...
+    matched_replicates, matched_dt, matched_bandwidth);
+
+%% Compare direct and composed densities
 [p31_data, pck_data, C_ck] = CK_local(x_data, domain, ck_bins, ck_timescale);
 [p31_mod, pck_mod] = CK_local(simul(:, 1), domain, ck_bins, ck_timescale);
 d_data = ck_distance(C_ck, p31_data, pck_data);
@@ -45,12 +57,13 @@ d_mod = ck_distance(C_ck, p31_mod, pck_mod);
 fprintf('CK TimeScale=%d | data chi2=%.4f L1=%.4f | model chi2=%.4f L1=%.4f\n', ...
     ck_timescale, d_data.chi2, d_data.l1, d_mod.chi2, d_mod.l1);
 
+%% Plot Figure 3
 fig = figure('Color', 'w', 'Position', [40, 40, 900, 500], 'Name', 'Lake case2 transition + CK');
 tlo = tiledlayout(fig, 2, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
 ax = gobjects(1, 4);
 for k = 1:4, ax(k) = nexttile(tlo, k); end
-plot_conditional_overlay(ax(1), res1, plot_bin_ratio, [0, 2.8]);
-plot_conditional_overlay(ax(2), res2, plot_bin_ratio, [0, 2.8]);
+plot_conditional_overlay(ax(1), res1, plot_bin_ratio, [0, 2.8], '95% pointwise band');
+plot_conditional_overlay(ax(2), res2, plot_bin_ratio, [0, 2.8], '95% Confidence');
 plot_ck_overlay(ax(3), C_ck, p31_data, pck_data, [0.1 0.25 0.85], [0.1 0.6 0.1]);
 plot_ck_overlay(ax(4), C_ck, p31_mod, pck_mod, [0.85 0.2 0.2], [0.25 0.25 0.25]);
 title(ax(3), 'CK test on data: Direct vs CK', 'FontWeight','normal','FontSize',10);
@@ -63,17 +76,22 @@ for k = 1:4
     ylabel(ax(k), labs_y{k}, 'Interpreter', 'latex');
     add_panel_tag(ax(k), tags(k));
 end
-fprintf('Done transition.m\n');
+fprintf('A: %d matched replicates per bin. B: %d long trajectories.\n', matched_replicates, size(simul,2));
 
-% ---- export (added) ----
+%% Export Figure 3
 out_dir = fullfile(fileparts(mfilename('fullpath')),'figures_out');
 if ~isfolder(out_dir), mkdir(out_dir); end
-exportgraphics(fig, fullfile(out_dir,'Fig3.png'), 'Resolution', 600);
-exportgraphics(fig, fullfile(out_dir,'Fig3.pdf'), 'ContentType','vector');
-exportgraphics(fig, fullfile(out_dir,'Fig3.eps'), 'ContentType','vector');
+
+imageDir = out_dir;
+if ~isfolder(imageDir), mkdir(imageDir); end
+exportgraphics(fig,fullfile(imageDir,'Fig3.png'),'Resolution',600);
+exportgraphics(fig,fullfile(imageDir,'Fig3.eps'),'ContentType','vector');
 fprintf('saved Fig3\n');
 
 
+end
+
+%% Transition simulation and density functions
 function simul = simulate_levy_paths(C, D1, D2, alpha, beta, sigma, dt, n_time, y0, domain)
 ok = isfinite(C) & isfinite(D1) & isfinite(D2);
 C = C(ok); D1 = D1(ok); D2 = D2(ok);
@@ -98,7 +116,7 @@ end
 x = min(max(x, domain(1)), domain(2));
 end
 
-function res = condition_pair_distr(data, simul, cond_t, resp_t, domain, bins, nmesh, perc)
+function res = condition_pair_distr(data, simul, cond_t, resp_t, domain, bins, nmesh, perc, ratios)
 lag = resp_t - cond_t;
 centers = linspace(domain(1), domain(2), bins);
 mesh = linspace(domain(1), domain(2), nmesh);
@@ -106,7 +124,7 @@ hw = (centers(2)-centers(1))/2;
 [datadistr, sizes] = kde_by_bin(data(cond_t:end-lag), data(resp_t:end), centers, hw, mesh);
 modeldistr = cell(bins, 1);
 nrep = size(simul, 2);
-for i = 1:bins
+for i = unique(round(ratios*bins))
     F = zeros(nrep, numel(mesh));
     for j = 1:nrep
         use = simul(cond_t:end-lag, j) > centers(i)-hw & simul(cond_t:end-lag, j) < centers(i)+hw;
@@ -139,7 +157,7 @@ F = ksdensity(values(:), mesh);
 F = F / trapz(mesh, F);
 end
 
-function plot_conditional_overlay(ax, res, ratio_list, y_lim)
+function plot_conditional_overlay(ax, res, ratio_list, y_lim, band_label)
 hold(ax, 'on'); grid(ax, 'on'); box(ax, 'on');
 nb = numel(res.bincenters);
 pick = unique(max(1, min(nb, round(ratio_list*nb))));
@@ -158,7 +176,7 @@ for i = 1:numel(pick)
     h_data = plot(ax, res.mesh, res.datadistr{b}, '-', 'Color', [0.1 0.25 0.85], 'LineWidth', 1.1);
 end
 xlim(ax, [min(res.mesh), max(res.mesh)]); ylim(ax, y_lim);
-legend(ax, [h_band h_model h_data], {'95% Confidence', 'Model', 'Data'}, ...
+legend(ax, [h_band h_model h_data], {band_label, 'Model', 'Data'}, ...
     'Location', 'northeast', 'Box', 'off');
 end
 
@@ -226,4 +244,57 @@ function add_panel_tag(ax, tag)
 text(ax, 0.02, 0.98, tag, 'Units', 'normalized', ...
     'HorizontalAlignment', 'left', 'VerticalAlignment', 'top', ...
     'FontWeight', 'bold', 'FontSize', 12, 'FontName', 'Arial');
+end
+
+function res = matched_density(S, C, D1, D2, p, lag, domain, bins, perc, nRep, dt, bw)
+x=S.x_rarify4_clip(:); t=S.Age_day(:)*1440;
+idx=(1:numel(x)-lag)'; good=true(size(idx));
+for k=0:lag
+    v=x(idx+k);
+    good=good & isfinite(v) & v>=domain(1) & v<=domain(2);
+    if k>0, good=good & abs(t(idx+k)-t(idx+k-1)-4)<.01; end
+end
+idx=idx(good);
+centers=linspace(domain(1),domain(2),bins);
+half=(centers(2)-centers(1))/2;
+mesh=(domain(1):.04:domain(2))';
+edges=[mesh-.02;mesh(end)+.02];
+kernel=exp(-((-.8:.04:.8)'/bw).^2/2);
+kernel=kernel/sum(kernel);
+ok=isfinite(C)&isfinite(D1)&isfinite(D2);
+f=griddedInterpolant(C(ok),D1(ok),'linear','linear');
+d=griddedInterpolant(C(ok),D2(ok),'linear','linear');
+data=cell(bins,1); model=cell(bins,1); sizes=zeros(bins,1);
+pick=unique(round((.1:.1:.9)*bins));
+for j=1:numel(pick)
+    b=pick(j);
+    ids=idx(abs(x(idx)-centers(b))<half); sizes(b)=numel(ids);
+    if sizes(b)<=50, continue; end
+    rng(1260+lag*50+j);
+    starts=x(ids);
+    data{b}=matched_kde(x(ids+lag),edges,kernel).';
+    pdfs=zeros(numel(mesh),nRep);
+    for first=1:100:nRep
+        cols=first:min(first+99,nRep);
+        X=repmat(starts,1,numel(cols));
+        for step=1:round(lag/dt)
+            X=X+dt*f(X)+sqrt(dt*max(d(X),1e-8)).*randn(size(X)) ...
+                +p.sigma*dt^(1/p.alpha)*stblrnd(p.alpha,p.beta,1,0,size(X));
+
+            X=min(max(X,domain(1)),domain(2));
+        end
+        pdfs(:,cols)=matched_kde(X,edges,kernel);
+    end
+    model{b}=prctile(pdfs,100*perc,2).';
+end
+res=struct('bincenters',centers,'mesh',mesh.','datadistr',{data},'modeldistr',{model},'sizes',sizes);
+end
+
+function pdf = matched_kde(X,edges,kernel)
+idx=discretize(X,edges);
+cols=repmat(1:size(X,2),size(X,1),1);
+ok=isfinite(idx);
+H=full(sparse(idx(ok),cols(ok),1,numel(edges)-1,size(X,2)));
+pdf=conv2(H,kernel,'same');
+pdf=pdf./(.04*trapz(pdf,1));
 end

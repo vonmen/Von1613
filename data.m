@@ -1,17 +1,19 @@
-%% data.m — Figure 1 + case #2 series for Lévy pipeline
+%% Figure 1. Raw and standardized phycocyanin time series.
 
+
+function data
 clc; close all;
 data_dir = fullfile(fileparts(mfilename('fullpath')), 'data');
 bga_csv = fullfile(data_dir, 'BGA_stdlevel_2011.csv');
-case2_mat = fullfile(data_dir, 'Lake_Mendota_author_case2_r4_clip_for_levy.mat');
+case2_mat = fullfile(data_dir, 'Lake_Mendota_r4_clip.mat');
 
 rarify_stride = 4;
 L_state = -6.5;
 R_state = 6.0;
 dt = 1;
-dt_unit = 'author_step';
+dt_unit = '4_min_step';
 
-%% Panel A — NTL-LTER phyco_rfu (2011, 1 min)
+%% Read raw observations
 T = readtable(fullfile(data_dir, 'ntl129_3_v10_2011.csv'), 'VariableNamingRule', 'preserve');
 T = T(T.year4 == 2011, :);
 dt_obs = datetime(T.sampledate, 'InputFormat', 'yyyy-MM-dd') + duration(T.sampletime);
@@ -22,16 +24,12 @@ ok = isfinite(t_raw) & isfinite(x_raw);
 t_raw = t_raw(ok);
 x_raw = x_raw(ok);
 
-%% Panel B — DLM std level, rarify x4 + clip + save mat
+%% Sample and save the standardized series
 A = readmatrix(bga_csv);
-doy_raw = A(:, 2);
-x_bga_raw = A(:, 3);
-ok_bga = isfinite(doy_raw) & isfinite(x_bga_raw);
-doy = doy_raw(ok_bga);
-x = x_bga_raw(ok_bga);
-idx = 1:rarify_stride:numel(x);
-Age_day = doy(idx);
-x_rarify4 = x(idx);
+validRows = find(isfinite(A(:,2)) & isfinite(A(:,3)));
+sampleRows = validRows(1:rarify_stride:end);
+Age_day = A(sampleRows,2);
+x_rarify4 = A(sampleRows,3);
 x_rarify4_clip = x_rarify4;
 mask_outside = (x_rarify4_clip < L_state) | (x_rarify4_clip > R_state);
 x_rarify4_clip(mask_outside) = NaN;
@@ -71,15 +69,20 @@ style_panel(ax2, t_proc(in_proc), x_proc(in_proc), 'B', [t_lo, t_hi]);
 xlabel(ax2, 'Time (day of year, 2011)');
 ylabel(ax2, 'Standardized level');
 
-% ---- export (added) ----
+%% Export Figure 1
 out_dir = fullfile(fileparts(mfilename('fullpath')),'figures_out');
 if ~isfolder(out_dir), mkdir(out_dir); end
-exportgraphics(fig, fullfile(out_dir,'Fig1.png'), 'Resolution', 600);
-exportgraphics(fig, fullfile(out_dir,'Fig1.pdf'), 'ContentType','vector');
-exportgraphics(fig, fullfile(out_dir,'Fig1.eps'), 'ContentType','vector');
+
+imageDir = out_dir;
+if ~isfolder(imageDir), mkdir(imageDir); end
+exportgraphics(fig,fullfile(imageDir,'Fig1.png'),'Resolution',600);
+exportgraphics(fig,fullfile(imageDir,'Fig1.eps'),'ContentType','vector');
 fprintf('saved Fig1\n');
 
 
+end
+
+%% Panel styling
 function style_panel(ax, t, x, label, t_win)
 box(ax, 'on');
 set(ax, 'TickDir', 'out', 'FontName', 'Arial', 'FontSize', 11, 'LineWidth', 0.8);
