@@ -251,8 +251,8 @@ for c = 1:2
     hT.Units = 'normalized'; hT.Position = [0.5, 1.12, 0];
     S1000 = interp1(S.t_plot, S.S_plot, 1000);
     fill(ax1, [S.t_plot(:); flipud(S.t_plot(:))], ...
-        [S.S_plot(:); zeros(numel(S.S_plot),1)], col_line, ...
-        'FaceAlpha', fill_alpha, 'EdgeColor', 'none', 'HandleVisibility', 'off');
+        [S.S_plot(:); zeros(numel(S.S_plot),1)], 1 - fill_alpha*(1 - col_line), ...
+        'EdgeColor', 'none', 'HandleVisibility', 'off');
     plot(ax1, S.t_plot, S.S_plot, '-', 'Color', col_line, 'LineWidth', 1.4);
     plot(ax1, [0 1000], [S1000 S1000], '--', 'Color', [0.20 0.20 0.20], ...
         'LineWidth', 1.0, 'HandleVisibility', 'off');
@@ -264,7 +264,7 @@ for c = 1:2
     else, xticks(ax1, [0, 500, 1000, 1500, 2000, 2500]); end
     ylim(ax1, [0, 1.05]);
     xlabel(ax1, 'Time (min)');
-    if c == 1, ylabel(ax1, 'Survival probability $S(t)$', 'Interpreter', 'latex'); end
+    ylabel(ax1, 'Survival probability S(t)');
     style_ax(ax1); panel_tag(ax1, labels(c));
 
     % ---- C/D: exit-time densities ----
@@ -299,7 +299,7 @@ for c = 1:2
     plot(ax3, [x0_by_state(c) x0_by_state(c)], [0 y_model], '--', ...
         'Color', col_line, 'LineWidth', 1.0, 'HandleVisibility', 'off');
     if c == 1, xlabel(ax3, 'Low phycocyanin state'); else, xlabel(ax3, 'High phycocyanin state'); end
-    ylabel(ax3, 'Mean exit time $u(x)$', 'Interpreter', 'latex');
+    ylabel(ax3, 'Mean exit time u(x)');
     style_ax(ax3); panel_tag(ax3, labels(4 + c));
 end
 
@@ -312,6 +312,21 @@ drawnow;
 
 imageDir = out_dir;
 if ~isfolder(imageDir), mkdir(imageDir); end
+%% Uniform typography across figures (Arial; ticks 9 pt, labels 10 pt, panels 12 pt)
+allAx = findall(fig,'Type','axes');
+for a = allAx'
+    set(a,'FontName','Arial','FontSize',9,'TickDir','in','LineWidth',0.8,'GridAlpha',1,'GridColor',[0.85 0.85 0.85]);
+    if ~isempty(a.XLabel), set(a.XLabel,'FontName','Arial','FontSize',10); end
+    if ~isempty(a.YLabel), set(a.YLabel,'FontName','Arial','FontSize',10); end
+    if ~isempty(a.Title),  set(a.Title,'FontName','Arial','FontSize',11); end
+end
+for t = findall(fig,'Type','text')'
+    set(t,'FontName','Arial');
+end
+for lg = findall(fig,'Type','legend')'
+    set(lg,'FontName','Arial','FontSize',9);
+end
+
 exportgraphics(fig,fullfile(imageDir,'Fig4.png'),'Resolution',600);
 exportgraphics(fig,fullfile(imageDir,'Fig4.eps'),'ContentType','vector');
 exportgraphics(fig,fullfile(imageDir,'Fig4.tif'),'Resolution',600);

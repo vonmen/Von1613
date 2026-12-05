@@ -30,11 +30,11 @@ xGrid=fit.grid; pObs=fit.observed; band=fit.band; result=fit.statistics;
 disp(result);
 writetable(result,fullfile(folder,'data','density_comparison_statistics.csv'));
 %% Plot Figure 2
-fig=figure('Color','w','Position',[100 70 720 691], ...
+fig=figure('Color','w','Position',[100 70 716 687], ...
     'Name','Drift, diffusion and density comparison');
 tiledlayout(fig,3,1,'TileSpacing','compact','Padding','compact');
 ax1=nexttile; plot(ax1,C,D1/4,'Color',[.85 .33 .10],'LineWidth',1.6); hold(ax1,'on');
-yline(ax1,0,'k--'); s=interp1(C,gradient(D1,C),zerosD1);
+yline(ax1,0,'k--','Alpha',1); s=interp1(C,gradient(D1,C),zerosD1);
 plot(ax1,zerosD1(s<0),0,'ko','MarkerFaceColor','k','MarkerSize',6);
 plot(ax1,zerosD1(s>0),0,'ko','MarkerFaceColor','w','MarkerSize',6);
 xlim(ax1,plotWindow); ylim(ax1,[-0.04 0.035]); yticks(ax1,-0.04:0.01:0.03); ylabel(ax1,'f(x)');
@@ -46,10 +46,10 @@ text(ax2,0.015,0.965,'(B)','Units','normalized','VerticalAlignment','top','FontW
 grid(ax2,'on'); box(ax2,'on');
 ax3=nexttile; hold(ax3,'on');
 hBand=fill(ax3,[xGrid fliplr(xGrid)],[band(1,:) fliplr(band(2,:))], ...
-    [.95 .74 .58],'EdgeColor','none','FaceAlpha',.45);
+    [0.9775 0.8830 0.8110],'EdgeColor','none');
 hSim=plot(ax3,xGrid,fit.median,'Color',[.85 .33 .10],'LineWidth',1.8);
 hObs=plot(ax3,xGrid,pObs,'k-','LineWidth',1.8);
-xline(ax3,xu,'--','Color',[.2 .2 .2],'LineWidth',1.3,'HandleVisibility','off');
+xline(ax3,xu,'--','Color',[.2 .2 .2],'LineWidth',1.3,'Alpha',1,'HandleVisibility','off');
 xlim(ax3,plotWindow); ylim(ax3,[0 0.2]); yticks(ax3,0:0.05:0.2);
 xticks(ax3,[-6 -4 -2 0 xu 2 4 6]);
 xticklabels(ax3,{'-6','-4','-2','0','0.86','2','4','6'});
@@ -59,6 +59,21 @@ legend(ax3,[hObs hSim hBand],{'Data','SDE median', ...
     'SDE pointwise 95% simulation interval'},'Location','northeast','Box','off');
 grid(ax3,'on'); box(ax3,'on');
 
+%% Uniform typography across figures (Arial; ticks 9 pt, labels 10 pt, panels 12 pt)
+allAx = findall(fig,'Type','axes');
+for a = allAx'
+    set(a,'FontName','Arial','FontSize',9,'TickDir','in','LineWidth',0.8,'GridAlpha',1,'GridColor',[0.85 0.85 0.85]);
+    if ~isempty(a.XLabel), set(a.XLabel,'FontName','Arial','FontSize',10); end
+    if ~isempty(a.YLabel), set(a.YLabel,'FontName','Arial','FontSize',10); end
+    if ~isempty(a.Title),  set(a.Title,'FontName','Arial','FontSize',11); end
+end
+for t = findall(fig,'Type','text')'
+    set(t,'FontName','Arial');
+end
+for lg = findall(fig,'Type','legend')'
+    set(lg,'FontName','Arial','FontSize',9);
+end
+
 %% Export Figure 2
 imageDir = fullfile(folder,'figures_out');
 if ~isfolder(imageDir), mkdir(imageDir); end
@@ -67,13 +82,13 @@ for axT = [ax1 ax2 ax3]
 end
 drawnow;
 fig.PaperUnits = 'inches';
-fig.PaperPosition = [0 0 7.500000 7.197917];
-print(fig,fullfile(imageDir,'Fig2.png'),'-dpng','-r300');
+fig.PaperPosition = [0 0 716/96 687/96];
+exportgraphics(fig,fullfile(imageDir,'Fig2.png'),'Resolution',600);
 print(fig,fullfile(imageDir,'Fig2.eps'),'-depsc');
 exportgraphics(fig,fullfile(imageDir,'Fig2.tif'),'Resolution',600);
 %% PLOS 合规 PDF：宽 5.2 in = 13.21 cm（正文按 0.8\linewidth 排版）
-fig.PaperPosition = [0 0 7.500000 7.197917];
-fig.PaperSize = [7.500000 7.197917];
+fig.PaperPosition = [0 0 716/96 687/96];
+fig.PaperSize = [716/96 687/96];
 print(fig,fullfile(imageDir,'Fig2.pdf'),'-dpdf','-painters');
 
 fprintf('\nSampling: %d valid 4-minute states, %d valid pairs, %d segments.\n',numel(obs),M,numel(len));

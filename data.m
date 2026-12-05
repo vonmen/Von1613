@@ -56,18 +56,33 @@ in_proc = t_proc >= t_lo & t_proc <= t_hi;
 col = [0, 0.4470, 0.7410];
 fig = figure('Color', 'w', 'Position', [60, 40, 720, 520], 'Name', 'Lake Mendota');
 tlo = tiledlayout(fig, 2, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
-title(tlo, 'Lake Mendota', 'FontWeight', 'normal', 'FontName', 'Arial', 'FontSize', 12);
+title(tlo, 'Lake Mendota', 'FontWeight', 'normal', 'FontName', 'Arial', 'FontSize', 11);
 
 ax1 = nexttile(tlo, 1);
 plot(ax1, t_raw(in_raw), x_raw(in_raw), '-', 'Color', col, 'LineWidth', 0.5);
 style_panel(ax1, t_raw(in_raw), x_raw(in_raw), 'A', [t_lo, t_hi]);
-ylabel(ax1, 'Phycocyanin (RFU)', 'FontSize', 9.5);
+ylabel(ax1, 'Phycocyanin (RFU)', 'FontSize', 10);
 
 ax2 = nexttile(tlo, 2);
 plot(ax2, t_proc(in_proc), x_proc(in_proc), '-', 'Color', col, 'LineWidth', 0.9);
 style_panel(ax2, t_proc(in_proc), x_proc(in_proc), 'B', [t_lo, t_hi]);
 xlabel(ax2, 'Time (day of year, 2011)');
-ylabel(ax2, 'Standardized level', 'FontSize', 9.5);
+ylabel(ax2, 'Standardized level', 'FontSize', 10);
+
+%% Uniform typography across figures (Arial; ticks 9 pt, labels 10 pt, panels 12 pt)
+allAx = findall(fig,'Type','axes');
+for a = allAx'
+    set(a,'FontName','Arial','FontSize',9,'TickDir','in','LineWidth',0.8,'GridAlpha',1,'GridColor',[0.85 0.85 0.85]);
+    if ~isempty(a.XLabel), set(a.XLabel,'FontName','Arial','FontSize',10); end
+    if ~isempty(a.YLabel), set(a.YLabel,'FontName','Arial','FontSize',10); end
+    if ~isempty(a.Title),  set(a.Title,'FontName','Arial','FontSize',11); end
+end
+for t = findall(fig,'Type','text')'
+    set(t,'FontName','Arial');
+end
+for lg = findall(fig,'Type','legend')'
+    set(lg,'FontName','Arial','FontSize',9);
+end
 
 %% Export Figure 1
 out_dir = fullfile(fileparts(mfilename('fullpath')),'figures_out');
@@ -90,7 +105,7 @@ end
 %% Panel styling
 function style_panel(ax, t, x, label, t_win)
 box(ax, 'on');
-set(ax, 'TickDir', 'out', 'FontName', 'Arial', 'FontSize', 11, 'LineWidth', 0.8);
+set(ax, 'TickDir', 'in', 'FontName', 'Arial', 'FontSize', 9, 'LineWidth', 0.8);
 pad_t = 0.02 * (t_win(2) - t_win(1));
 pad_x = 0.04 * max(max(x) - min(x), eps);
 xlim(ax, [t_win(1) - pad_t, t_win(2) + pad_t]);

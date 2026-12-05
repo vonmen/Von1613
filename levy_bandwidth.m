@@ -66,13 +66,13 @@ for ax=[ax1 ax2 ax3]
     grid(ax,'on');
     box(ax,'on');
     xlim(ax,plotWindow);
-    ax.FontSize=10;
+    ax.FontName='Arial'; ax.FontSize=9; ax.TickDir='in';
 end
-ylabel(ax1,'f(x) (min^{-1})');
-ylabel(ax2,'\lambda^2(x) (min^{-1})');
+ylabel(ax1,'f(x)');
+ylabel(ax2,'\lambda^2(x)');
 ylabel(ax3,'Probability density');
 xlabel(ax3,'Standardized phycocyanin level');
-yline(ax1,0,'k--','HandleVisibility','off');
+yline(ax1,0,'k--','Alpha',1,'HandleVisibility','off');
 hObs=plot(ax3,xGrid,pObs,'k-','LineWidth',2);
 colors=[.32 .56 .78; .86 .33 .10; .08 .35 .62; .37 .37 .37];
 lineStyles={':','-','-','--'};
@@ -87,13 +87,28 @@ referenceRoots=rootsByFit{factors==0.8};
 slopes=interp1(C,gradient(drift(factors==0.8,:),C),referenceRoots);
 plot(ax1,referenceRoots(slopes<0),zeros(1,nnz(slopes<0)),'ko','MarkerFaceColor','k','MarkerSize',5);
 plot(ax1,referenceRoots(slopes>0),zeros(1,nnz(slopes>0)),'ko','MarkerFaceColor','w','MarkerSize',5);
-legend(ax3,[hObs;curves],{'Data','$0.5h_S$','$0.8h_S$','$h_S$','$1.5h_S$'}, ...
-    'Interpreter','latex','Location','northeast');
+legend(ax3,[hObs;curves],{'Data','0.5h_S','0.8h_S','h_S','1.5h_S'}, ...
+    'Location','northeast');
 
 %% Export Figure 6
 imageDir = outDir;
 if ~isfolder(imageDir), mkdir(imageDir); end
-exportgraphics(fig,fullfile(imageDir,'Fig6.png'),'Resolution',300);
+%% Uniform typography across figures (Arial; ticks 9 pt, labels 10 pt, panels 12 pt)
+allAx = findall(fig,'Type','axes');
+for a = allAx'
+    set(a,'FontName','Arial','FontSize',9,'TickDir','in','LineWidth',0.8,'GridAlpha',1,'GridColor',[0.85 0.85 0.85]);
+    if ~isempty(a.XLabel), set(a.XLabel,'FontName','Arial','FontSize',10); end
+    if ~isempty(a.YLabel), set(a.YLabel,'FontName','Arial','FontSize',10); end
+    if ~isempty(a.Title),  set(a.Title,'FontName','Arial','FontSize',11); end
+end
+for t = findall(fig,'Type','text')'
+    set(t,'FontName','Arial');
+end
+for lg = findall(fig,'Type','legend')'
+    set(lg,'FontName','Arial','FontSize',9);
+end
+
+exportgraphics(fig,fullfile(imageDir,'Fig6.png'),'Resolution',600);
 exportgraphics(fig,fullfile(imageDir,'Fig6.eps'),'ContentType','vector');
 exportgraphics(fig,fullfile(imageDir,'Fig6.tif'),'Resolution',600);
 fig.PaperUnits = 'inches';

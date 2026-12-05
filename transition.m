@@ -68,17 +68,30 @@ plot_ck_overlay(ax(3), C_ck, p31_data, pck_data, [0.1 0.25 0.85], [0.1 0.6 0.1])
 plot_ck_overlay(ax(4), C_ck, p31_mod, pck_mod, [0.85 0.2 0.2], [0.25 0.25 0.25]);
 text(ax(3),0.07,0.97,'CK test on data','Units','normalized','VerticalAlignment','top','FontName','Arial','FontSize',9);
 text(ax(4),0.07,0.97,'CK test on reconstructed SDE','Units','normalized','VerticalAlignment','top','FontName','Arial','FontSize',9);
-text(ax(3),0.07,0.87,sprintf('$L^1 = %.2f$', d_data.l1),'Units','normalized','VerticalAlignment','top','FontName','Arial','FontSize',9,'Interpreter','latex');
-text(ax(4),0.07,0.87,sprintf('$L^1 = %.2f$', d_mod.l1),'Units','normalized','VerticalAlignment','top','FontName','Arial','FontSize',9,'Interpreter','latex');
-labs_x = {'$x_1$', '$x_3$', '$x_3$', '$x_3$'};
-labs_y = {'$P(x_1|x_0)$', '$P(x_3|x_1)$', '$P(x_3|x_1)$', '$P(x_3|x_1)$'};
+labs_x = {'x_1', 'x_3', 'x_3', 'x_3'};
+labs_y = {'P(x_1|x_0)', 'P(x_3|x_1)', 'P(x_3|x_1)', 'P(x_3|x_1)'};
 tags = 'ABCD';
 for k = 1:4
-    xlabel(ax(k), labs_x{k}, 'Interpreter', 'latex');
-    ylabel(ax(k), labs_y{k}, 'Interpreter', 'latex');
+    xlabel(ax(k), labs_x{k});
+    ylabel(ax(k), labs_y{k});
     add_panel_tag(ax(k), tags(k));
 end
 fprintf('A: %d matched replicates per bin. B: %d long trajectories.\n', matched_replicates, size(simul,2));
+
+%% Uniform typography across figures (Arial; ticks 9 pt, labels 10 pt, panels 12 pt)
+allAx = findall(fig,'Type','axes');
+for a = allAx'
+    set(a,'FontName','Arial','FontSize',9,'TickDir','in','LineWidth',0.8,'GridAlpha',1,'GridColor',[0.85 0.85 0.85]);
+    if ~isempty(a.XLabel), set(a.XLabel,'FontName','Arial','FontSize',10); end
+    if ~isempty(a.YLabel), set(a.YLabel,'FontName','Arial','FontSize',10); end
+    if ~isempty(a.Title),  set(a.Title,'FontName','Arial','FontSize',11); end
+end
+for t = findall(fig,'Type','text')'
+    set(t,'FontName','Arial');
+end
+for lg = findall(fig,'Type','legend')'
+    set(lg,'FontName','Arial','FontSize',9);
+end
 
 %% Export Figure 3
 out_dir = fullfile(fileparts(mfilename('fullpath')),'figures_out');

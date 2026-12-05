@@ -58,7 +58,7 @@ for k=1:2
     ax=nexttile(tiles,k); hold(ax,'on');
     hT=title(ax,colTitle{k},'FontWeight','normal','FontSize',10);
     hT.Units='normalized'; hT.Position=[0.5 1.06 0];
-    fill(ax,[gridT;flipud(gridT)],[q(:,1);flipud(q(:,3))],color,'FaceAlpha',.15,'EdgeColor','none','HandleVisibility','off');
+    fill(ax,[gridT;flipud(gridT)],[q(:,1);flipud(q(:,3))],1-.15*(1-color),'EdgeColor','none','HandleVisibility','off');
     stairs(ax,gridT,q(:,2),'Color',color,'LineWidth',1.4); stairs(ax,gridT,sd,'k','LineWidth',1.4);
     xlim(ax,[0 1500]); ylim(ax,[0 1]); xlabel(ax,'Time (min)');
     ylabel(ax,'Residence-time survival probability');
@@ -86,6 +86,21 @@ summary=addvars(summary,regionLabel,'Before',1,'NewVariableNames','Region');
 disp(summary); writetable(summary,fullfile(statDir,'probability_summary_A_MATLAB.csv')); 
 imageDir = out;
 if ~isfolder(imageDir), mkdir(imageDir); end
+%% Uniform typography across figures (Arial; ticks 9 pt, labels 10 pt, panels 12 pt)
+allAx = findall(fig,'Type','axes');
+for a = allAx'
+    set(a,'FontName','Arial','FontSize',9,'TickDir','in','LineWidth',0.8,'GridAlpha',1,'GridColor',[0.85 0.85 0.85]);
+    if ~isempty(a.XLabel), set(a.XLabel,'FontName','Arial','FontSize',10); end
+    if ~isempty(a.YLabel), set(a.YLabel,'FontName','Arial','FontSize',10); end
+    if ~isempty(a.Title),  set(a.Title,'FontName','Arial','FontSize',11); end
+end
+for t = findall(fig,'Type','text')'
+    set(t,'FontName','Arial');
+end
+for lg = findall(fig,'Type','legend')'
+    set(lg,'FontName','Arial','FontSize',9);
+end
+
 exportgraphics(fig,fullfile(imageDir,'Fig5.png'),'Resolution',600);
 exportgraphics(fig,fullfile(imageDir,'Fig5.eps'),'ContentType','vector');
 exportgraphics(fig,fullfile(imageDir,'Fig5.tif'),'Resolution',600);
