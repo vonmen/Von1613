@@ -15,6 +15,6 @@ Lake ecosystems can exhibit tipping dynamics, undergoing abrupt transitions betw
 
 ## Requirements
 
-MATLAB with the Statistics and Machine Learning Toolbox and the Signal Processing Toolbox.
+MATLAB; Statistics and Machine Learning Toolbox (`ksdensity`, `ecdf`, `prctile`) and Signal Processing Toolbox (`sgolayfilt`).
 
 Put the data files in the MATLAB working directory; if they are stored elsewhere, update the corresponding paths in the scripts.
