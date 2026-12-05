@@ -3,8 +3,7 @@
 **Data-driven Lévy framework quantifies persistence and abrupt transitions in lake ecosystems**
 
 **Target Journal**: *PLOS Climate*
-**doi**: https://doi.org/10.1371/journal.pclm.XXXXXXX
-**doi**: (in review at PLOS Climate; DOI will be assigned upon acceptance)
+**Manuscript status:** Under revision for *PLOS Climate*.
 
 Yayun Zheng, Zhili Wang, Fang Yang, Sirapong Sooktawee, Jinqiao Duan
 
