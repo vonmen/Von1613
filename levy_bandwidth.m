@@ -56,7 +56,7 @@ save(fullfile(folder,'data','bandwidth_curves.mat'),'factors','C','drift','diffu
 disp(checks);
 
 %% Plot Figure 6
-fig=figure('Color','w','Position',[60 60 1040 740]);
+fig=figure('Color','w','Position',[60 60 720 533]);
 tiles=tiledlayout(fig,3,1,'TileSpacing','compact','Padding','compact');
 ax1=nexttile(tiles);
 ax2=nexttile(tiles);
@@ -66,10 +66,10 @@ for ax=[ax1 ax2 ax3]
     grid(ax,'on');
     box(ax,'on');
     xlim(ax,plotWindow);
-    ax.FontSize=12;
+    ax.FontSize=10;
 end
-ylabel(ax1,'Drift f(x) (min^{-1})');
-ylabel(ax2,'Diffusion variance \lambda^2(x) (min^{-1})');
+ylabel(ax1,'f(x) (min^{-1})');
+ylabel(ax2,'\lambda^2(x) (min^{-1})');
 ylabel(ax3,'Probability density');
 xlabel(ax3,'Standardized phycocyanin level');
 yline(ax1,0,'k--','HandleVisibility','off');
@@ -95,6 +95,11 @@ imageDir = outDir;
 if ~isfolder(imageDir), mkdir(imageDir); end
 exportgraphics(fig,fullfile(imageDir,'Fig6.png'),'Resolution',300);
 exportgraphics(fig,fullfile(imageDir,'Fig6.eps'),'ContentType','vector');
+exportgraphics(fig,fullfile(imageDir,'Fig6.tif'),'Resolution',600);
+fig.PaperUnits = 'inches';
+fig.PaperPosition = [0 0 7.500000 5.552083];
+fig.PaperSize = [7.500000 5.552083];
+print(fig,fullfile(imageDir,'Fig6.pdf'),'-dpdf','-painters');
 end
 
 %% Kernel moment estimation

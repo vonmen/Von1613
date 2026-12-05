@@ -238,8 +238,8 @@ dm = max(dm,0);
 [~, ipk] = max(dm);
 t_peak_model = tg(ipk);
 
-fig = figure('Color', 'w', 'Position', [40, 40, 1000, 620], 'Name', 'Fig4');
-tlo = tiledlayout(fig, 3, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
+fig = figure('Color', 'w', 'Position', [40, 40, 720, 518], 'Name', 'Fig4');
+tlo = tiledlayout(fig, 3, 2, 'TileSpacing', 'compact', 'Padding', 'loose');
 
 for c = 1:2
     col_line = col_state(c, :);
@@ -247,15 +247,18 @@ for c = 1:2
 
     % ---- A/B: survival probability ----
     ax1 = nexttile(tlo, c); hold(ax1, 'on'); grid(ax1, 'on'); box(ax1, 'on');
-    title(ax1, titles{c}, 'FontWeight', 'normal', 'FontSize', 11);
+    hT = title(ax1, titles{c}, 'FontWeight', 'normal', 'FontSize', 11);
+    hT.Units = 'normalized'; hT.Position = [0.5, 1.12, 0];
     S1000 = interp1(S.t_plot, S.S_plot, 1000);
-    yline(ax1, S1000, ':', 'Color', [0.20 0.20 0.20], 'LineWidth', 2.0, 'HandleVisibility','off');
     fill(ax1, [S.t_plot(:); flipud(S.t_plot(:))], ...
         [S.S_plot(:); zeros(numel(S.S_plot),1)], col_line, ...
         'FaceAlpha', fill_alpha, 'EdgeColor', 'none', 'HandleVisibility', 'off');
     plot(ax1, S.t_plot, S.S_plot, '-', 'Color', col_line, 'LineWidth', 1.4);
-    plot(ax1, 1000, S1000, 'o', 'MarkerSize', 6, 'MarkerFaceColor', col_line, ...
-        'MarkerEdgeColor', 'k', 'LineWidth', 0.6, 'HandleVisibility', 'off');
+    plot(ax1, [0 1000], [S1000 S1000], '--', 'Color', [0.20 0.20 0.20], ...
+        'LineWidth', 1.0, 'HandleVisibility', 'off');
+    plot(ax1, [1000 1000], [0 S1000], '--', 'Color', [0.20 0.20 0.20], ...
+        'LineWidth', 1.0, 'HandleVisibility', 'off');
+    fprintf('%s: S(1000)=%.4f\n', titles{c}, S1000);
     xlim(ax1, [0, T_xlim(c)]);
     if c == 1, xticks(ax1, [0, 1000, 2000, 3000, 4000]);
     else, xticks(ax1, [0, 500, 1000, 1500, 2000, 2500]); end
@@ -270,13 +273,16 @@ for c = 1:2
     ym = dm(:, c);  ym(1:i0m-1) = ym(i0m);
     plot(ax2, tg, ym, '-', 'Color', col_line, 'LineWidth', 1.5);
     yl2 = 1.18 * max(ym);
-    xline(ax2, t_peak_model(c), '--', 'Color', col_line, 'LineWidth', 0.9, ...
-        'HandleVisibility', 'off');
-    text(ax2, t_peak_model(c) + 60, 0.92*yl2, sprintf('%.0f min', t_peak_model(c)), ...
-        'FontName','Arial','FontSize',9,'Color',col_line,'BackgroundColor','w', ...
-        'EdgeColor',col_line,'LineWidth',0.6,'Margin',2,'VerticalAlignment','middle');
-    xlim(ax2, [0 1800]); xticks(ax2, 0:300:1800); ylim(ax2, [0 yl2]);
-    ylabel(ax2, 'Density [1/min]');
+    ypk = interp1(tg, ym, t_peak_model(c));
+    plot(ax2, [t_peak_model(c) t_peak_model(c)], [0 ypk], '--', ...
+        'Color', col_line, 'LineWidth', 0.9, 'HandleVisibility', 'off');
+    xlim(ax2, [0 1800]); ylim(ax2, [0 yl2]);
+    xt = unique([t_peak_model(c), 600:300:1800]);
+    xticks(ax2, xt);
+    xl = arrayfun(@(v) sprintf('%.0f', v), xt, 'UniformOutput', false);
+    xticklabels(ax2, xl);
+    ax2.XAxis.TickLabelInterpreter = 'none';
+    ylabel(ax2, 'Exit-time density');
     xlabel(ax2, 'Time (min)');
     style_ax(ax2); panel_tag(ax2, labels(2 + c));
 
@@ -284,18 +290,16 @@ for c = 1:2
     ax3 = nexttile(tlo, 4 + c); hold(ax3, 'on'); grid(ax3, 'on'); box(ax3, 'on');
     plot(ax3, R(c).met.x_eval, R(c).met.MET, '-', 'Color', col_line, 'LineWidth', 1.5);
     xlim(ax3, [min(R(c).met.x_eval), max(R(c).met.x_eval)]);
-    xL_ax = min(R(c).met.x_eval); xR_ax = max(R(c).met.x_eval);
+    xL_ax = min(R(c).met.x_eval);
     ylim(ax3, [0, 1.08*max(R(c).met.MET)]);
-    xline(ax3, x0_by_state(c), ':', 'Color', col_line, 'LineWidth', 1.0, ...
-        'HandleVisibility', 'off');
-    text(ax3, x0_by_state(c) + 0.08*(xR_ax-xL_ax), 0.80*max(R(c).met.MET), ...
-        sprintf('initial state $x_0$ = %.2f', x0_by_state(c)), ...
-        'Interpreter', 'latex', 'FontSize', 9, 'Color', col_line);
     y_model = interp1(R(c).met.x_eval, R(c).met.MET, x0_by_state(c), 'linear', 'extrap');
-    plot(ax3, x0_by_state(c), y_model, 'o', 'MarkerSize', 8, ...
-        'MarkerFaceColor', col_line, 'MarkerEdgeColor', 'k', 'LineWidth', 0.6);
-    xlabel(ax3, 'Phycocyanin state');
-    if c == 1, ylabel(ax3, 'u(x)'); end
+    fprintf('%s: u(x0=%.4f)=%.2f | fpt.MET=%.2f\n', titles{c}, x0_by_state(c), y_model, R(c).fpt.MET);
+    plot(ax3, [xL_ax x0_by_state(c)], [y_model y_model], '--', ...
+        'Color', col_line, 'LineWidth', 1.0, 'HandleVisibility', 'off');
+    plot(ax3, [x0_by_state(c) x0_by_state(c)], [0 y_model], '--', ...
+        'Color', col_line, 'LineWidth', 1.0, 'HandleVisibility', 'off');
+    if c == 1, xlabel(ax3, 'Low phycocyanin state'); else, xlabel(ax3, 'High phycocyanin state'); end
+    ylabel(ax3, 'Mean exit time $u(x)$', 'Interpreter', 'latex');
     style_ax(ax3); panel_tag(ax3, labels(4 + c));
 end
 
@@ -310,6 +314,11 @@ imageDir = out_dir;
 if ~isfolder(imageDir), mkdir(imageDir); end
 exportgraphics(fig,fullfile(imageDir,'Fig4.png'),'Resolution',600);
 exportgraphics(fig,fullfile(imageDir,'Fig4.eps'),'ContentType','vector');
+exportgraphics(fig,fullfile(imageDir,'Fig4.tif'),'Resolution',600);
+fig.PaperUnits = 'inches';
+fig.PaperPosition = [0 0 7.500000 5.395833];
+fig.PaperSize = [7.500000 5.395833];
+print(fig,fullfile(imageDir,'Fig4.pdf'),'-dpdf','-painters');
 
 end
 

@@ -30,34 +30,51 @@ xGrid=fit.grid; pObs=fit.observed; band=fit.band; result=fit.statistics;
 disp(result);
 writetable(result,fullfile(folder,'data','density_comparison_statistics.csv'));
 %% Plot Figure 2
-fig=figure('Color','w','Position',[100 70 750 900], ...
+fig=figure('Color','w','Position',[100 70 720 691], ...
     'Name','Drift, diffusion and density comparison');
 tiledlayout(fig,3,1,'TileSpacing','compact','Padding','compact');
 ax1=nexttile; plot(ax1,C,D1/4,'Color',[.85 .33 .10],'LineWidth',1.6); hold(ax1,'on');
-yline(ax1,0,'k--'); xline(ax1,xu,':','Color',[.4 .4 .4]);
-xlim(ax1,plotWindow); ylabel(ax1,'f(x) [min^{-1}]');
-title(ax1,'(A) Reconstructed drift'); grid(ax1,'on'); box(ax1,'on');
-ax2=nexttile; plot(ax2,C,D2/4,'Color',[.85 .33 .10],'LineWidth',1.6); hold(ax2,'on');
-yline(ax2,0,'k--'); xline(ax2,xu,':','Color',[.4 .4 .4]);
-xlim(ax2,plotWindow); ylabel(ax2,'\lambda^2(x) [min^{-1}]');
-title(ax2,'(B) Reconstructed diffusion variance'); grid(ax2,'on'); box(ax2,'on');
+yline(ax1,0,'k--'); s=interp1(C,gradient(D1,C),zerosD1);
+plot(ax1,zerosD1(s<0),0,'ko','MarkerFaceColor','k','MarkerSize',6);
+plot(ax1,zerosD1(s>0),0,'ko','MarkerFaceColor','w','MarkerSize',6);
+xlim(ax1,plotWindow); ylim(ax1,[-0.04 0.035]); yticks(ax1,-0.04:0.01:0.03); ylabel(ax1,'f(x)');
+text(ax1,0.015,0.965,'(A)','Units','normalized','VerticalAlignment','top','FontWeight','bold','FontSize',12);
+grid(ax1,'on'); box(ax1,'on');
+ax2=nexttile; plot(ax2,C,D2/4,'Color',[.85 .33 .10],'LineWidth',1.6);
+xlim(ax2,plotWindow); ylim(ax2,[0 0.05]); yticks(ax2,0:0.01:0.05); ylabel(ax2,'\lambda^2(x)');
+text(ax2,0.015,0.965,'(B)','Units','normalized','VerticalAlignment','top','FontWeight','bold','FontSize',12);
+grid(ax2,'on'); box(ax2,'on');
 ax3=nexttile; hold(ax3,'on');
 hBand=fill(ax3,[xGrid fliplr(xGrid)],[band(1,:) fliplr(band(2,:))], ...
     [.95 .74 .58],'EdgeColor','none','FaceAlpha',.45);
 hSim=plot(ax3,xGrid,fit.median,'Color',[.85 .33 .10],'LineWidth',1.8);
 hObs=plot(ax3,xGrid,pObs,'k-','LineWidth',1.8);
-xline(ax3,xu,':','Color',[.4 .4 .4],'HandleVisibility','off');
-xlim(ax3,plotWindow); xlabel(ax3,'Standardized phycocyanin level');
-ylabel(ax3,'Probability density'); title(ax3,'(C) Observed and SDE densities');
+xline(ax3,xu,'--','Color',[.2 .2 .2],'LineWidth',1.3,'HandleVisibility','off');
+xlim(ax3,plotWindow); ylim(ax3,[0 0.2]); yticks(ax3,0:0.05:0.2);
+xticks(ax3,[-6 -4 -2 0 xu 2 4 6]);
+xticklabels(ax3,{'-6','-4','-2','0','0.86','2','4','6'});
+xlabel(ax3,'Standardized phycocyanin level'); ylabel(ax3,'Probability density function');
+text(ax3,0.015,0.965,'(C)','Units','normalized','VerticalAlignment','top','FontWeight','bold','FontSize',12);
 legend(ax3,[hObs hSim hBand],{'Data','SDE median', ...
-    'SDE pointwise 95% simulation interval'},'Location','best','Box','off');
+    'SDE pointwise 95% simulation interval'},'Location','northeast','Box','off');
 grid(ax3,'on'); box(ax3,'on');
 
 %% Export Figure 2
 imageDir = fullfile(folder,'figures_out');
 if ~isfolder(imageDir), mkdir(imageDir); end
-exportgraphics(fig,fullfile(imageDir,'Fig2.png'),'Resolution',300);
-exportgraphics(fig,fullfile(imageDir,'Fig2.eps'),'ContentType','vector');
+for axT = [ax1 ax2 ax3]
+    try, axT.Toolbar.Visible = 'off'; catch, end
+end
+drawnow;
+fig.PaperUnits = 'inches';
+fig.PaperPosition = [0 0 7.500000 7.197917];
+print(fig,fullfile(imageDir,'Fig2.png'),'-dpng','-r300');
+print(fig,fullfile(imageDir,'Fig2.eps'),'-depsc');
+exportgraphics(fig,fullfile(imageDir,'Fig2.tif'),'Resolution',600);
+%% PLOS 合规 PDF：宽 5.2 in = 13.21 cm（正文按 0.8\linewidth 排版）
+fig.PaperPosition = [0 0 7.500000 7.197917];
+fig.PaperSize = [7.500000 7.197917];
+print(fig,fullfile(imageDir,'Fig2.pdf'),'-dpdf','-painters');
 
 fprintf('\nSampling: %d valid 4-minute states, %d valid pairs, %d segments.\n',numel(obs),M,numel(len));
 fprintf('alpha=%.6f, beta=%.6f, sigma=%.6f per 4-minute step; xu=%.6f\n',alpha,beta,sigma,xu);

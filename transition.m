@@ -58,16 +58,18 @@ fprintf('CK TimeScale=%d | data chi2=%.4f L1=%.4f | model chi2=%.4f L1=%.4f\n', 
     ck_timescale, d_data.chi2, d_data.l1, d_mod.chi2, d_mod.l1);
 
 %% Plot Figure 3
-fig = figure('Color', 'w', 'Position', [40, 40, 900, 500], 'Name', 'Lake case2 transition + CK');
+fig = figure('Color', 'w', 'Position', [40, 40, 720, 528], 'Name', 'Lake case2 transition + CK');
 tlo = tiledlayout(fig, 2, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
 ax = gobjects(1, 4);
 for k = 1:4, ax(k) = nexttile(tlo, k); end
 plot_conditional_overlay(ax(1), res1, plot_bin_ratio, [0, 2.8], '95% pointwise band');
-plot_conditional_overlay(ax(2), res2, plot_bin_ratio, [0, 2.8], '95% Confidence');
+plot_conditional_overlay(ax(2), res2, plot_bin_ratio, [0, 2.8], '95% pointwise band');
 plot_ck_overlay(ax(3), C_ck, p31_data, pck_data, [0.1 0.25 0.85], [0.1 0.6 0.1]);
 plot_ck_overlay(ax(4), C_ck, p31_mod, pck_mod, [0.85 0.2 0.2], [0.25 0.25 0.25]);
-title(ax(3), 'CK test on data: Direct vs CK', 'FontWeight','normal','FontSize',10);
-title(ax(4), 'CK test on model: Direct vs CK', 'FontWeight','normal','FontSize',10);
+text(ax(3),0.07,0.97,'CK test on data','Units','normalized','VerticalAlignment','top','FontName','Arial','FontSize',9);
+text(ax(4),0.07,0.97,'CK test on reconstructed SDE','Units','normalized','VerticalAlignment','top','FontName','Arial','FontSize',9);
+text(ax(3),0.07,0.87,sprintf('$L^1 = %.2f$', d_data.l1),'Units','normalized','VerticalAlignment','top','FontName','Arial','FontSize',9,'Interpreter','latex');
+text(ax(4),0.07,0.87,sprintf('$L^1 = %.2f$', d_mod.l1),'Units','normalized','VerticalAlignment','top','FontName','Arial','FontSize',9,'Interpreter','latex');
 labs_x = {'$x_1$', '$x_3$', '$x_3$', '$x_3$'};
 labs_y = {'$P(x_1|x_0)$', '$P(x_3|x_1)$', '$P(x_3|x_1)$', '$P(x_3|x_1)$'};
 tags = 'ABCD';
@@ -86,6 +88,11 @@ imageDir = out_dir;
 if ~isfolder(imageDir), mkdir(imageDir); end
 exportgraphics(fig,fullfile(imageDir,'Fig3.png'),'Resolution',600);
 exportgraphics(fig,fullfile(imageDir,'Fig3.eps'),'ContentType','vector');
+exportgraphics(fig,fullfile(imageDir,'Fig3.tif'),'Resolution',600);
+fig.PaperUnits = 'inches';
+fig.PaperPosition = [0 0 7.500000 5.500000];
+fig.PaperSize = [7.500000 5.500000];
+print(fig,fullfile(imageDir,'Fig3.pdf'),'-dpdf','-painters');
 fprintf('saved Fig3\n');
 
 

@@ -54,20 +54,20 @@ in_raw = t_raw >= t_lo & t_raw <= t_hi;
 in_proc = t_proc >= t_lo & t_proc <= t_hi;
 
 col = [0, 0.4470, 0.7410];
-fig = figure('Color', 'w', 'Position', [60, 40, 780, 400], 'Name', 'Lake Mendota');
+fig = figure('Color', 'w', 'Position', [60, 40, 720, 520], 'Name', 'Lake Mendota');
 tlo = tiledlayout(fig, 2, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
 title(tlo, 'Lake Mendota', 'FontWeight', 'normal', 'FontName', 'Arial', 'FontSize', 12);
 
 ax1 = nexttile(tlo, 1);
 plot(ax1, t_raw(in_raw), x_raw(in_raw), '-', 'Color', col, 'LineWidth', 0.5);
 style_panel(ax1, t_raw(in_raw), x_raw(in_raw), 'A', [t_lo, t_hi]);
-ylabel(ax1, 'Phycocyanin (RFU)');
+ylabel(ax1, 'Phycocyanin (RFU)', 'FontSize', 9.5);
 
 ax2 = nexttile(tlo, 2);
 plot(ax2, t_proc(in_proc), x_proc(in_proc), '-', 'Color', col, 'LineWidth', 0.9);
 style_panel(ax2, t_proc(in_proc), x_proc(in_proc), 'B', [t_lo, t_hi]);
 xlabel(ax2, 'Time (day of year, 2011)');
-ylabel(ax2, 'Standardized level');
+ylabel(ax2, 'Standardized level', 'FontSize', 9.5);
 
 %% Export Figure 1
 out_dir = fullfile(fileparts(mfilename('fullpath')),'figures_out');
@@ -77,6 +77,11 @@ imageDir = out_dir;
 if ~isfolder(imageDir), mkdir(imageDir); end
 exportgraphics(fig,fullfile(imageDir,'Fig1.png'),'Resolution',600);
 exportgraphics(fig,fullfile(imageDir,'Fig1.eps'),'ContentType','vector');
+exportgraphics(fig,fullfile(imageDir,'Fig1.tif'),'Resolution',600);
+fig.PaperUnits = 'inches';
+fig.PaperPosition = [0 0 7.500000 5.416667];
+fig.PaperSize = [7.500000 5.416667];
+print(fig,fullfile(imageDir,'Fig1.pdf'),'-dpdf','-painters');
 fprintf('saved Fig1\n');
 
 
