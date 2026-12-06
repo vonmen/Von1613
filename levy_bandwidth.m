@@ -90,6 +90,15 @@ plot(ax1,referenceRoots(slopes>0),zeros(1,nnz(slopes>0)),'ko','MarkerFaceColor',
 legend(ax3,[hObs;curves],{'Data','0.5h_S','0.8h_S','h_S','1.5h_S'}, ...
     'Location','northeast');
 
+% Panel labels for Figure A.
+panelAxes=[ax1 ax2 ax3];
+panelLetters='ABC';
+panelX=[.07 .025 .025];
+for j=1:numel(panelAxes)
+    text(panelAxes(j),panelX(j),.97,panelLetters(j),'Units','normalized', ...
+        'VerticalAlignment','top','FontName','Arial','FontWeight','bold','FontSize',12);
+end
+
 %% Export Figure 6
 imageDir = outDir;
 if ~isfolder(imageDir), mkdir(imageDir); end
@@ -110,7 +119,8 @@ end
 
 exportgraphics(fig,fullfile(imageDir,'Fig6.png'),'Resolution',600);
 exportgraphics(fig,fullfile(imageDir,'Fig6.eps'),'ContentType','vector');
-exportgraphics(fig,fullfile(imageDir,'Fig6.tif'),'Resolution',600);
+imwrite(imread(fullfile(imageDir,'Fig6.png')),fullfile(imageDir,'Fig6.tif'), ...
+    'Compression','lzw','Resolution',600);
 fig.PaperUnits = 'inches';
 fig.PaperPosition = [0 0 7.500000 5.552083];
 fig.PaperSize = [7.500000 5.552083];
