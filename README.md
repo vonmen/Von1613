@@ -23,4 +23,4 @@ Put the data files in the MATLAB working directory; if they are stored elsewhere
 ## Data and code
 
 - Processed data set: Figshare, doi:[10.6084/m9.figshare.35231929](https://doi.org/10.6084/m9.figshare.35231929)
-- Archived code: Zenodo, doi:[10.5281/zenodo.24855897](https://doi.org/10.5281/zenodo.24855897)
+- Archived code: Zenodo, doi: [10.5281/zenodo.24886416](https://doi.org/10.5281/zenodo.24886416)
