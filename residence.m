@@ -107,7 +107,7 @@ exportgraphics(fig,fullfile(imageDir,'Fig5.tif'),'Resolution',600);
 fig.PaperUnits = 'inches';
 fig.PaperPosition = [0 0 7.500000 5.250000];
 fig.PaperSize = [7.500000 5.250000];
-print(fig,fullfile(imageDir,'Figres.pdf'),'-dpdf','-painters');
+print(fig,fullfile(imageDir,'Fig5.pdf'),'-dpdf','-painters');
 end
 
 %% Axis styling shared with Figures 2-4
