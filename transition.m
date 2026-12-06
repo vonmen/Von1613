@@ -62,8 +62,8 @@ fig = figure('Color', 'w', 'Position', [40, 40, 720, 528], 'Name', 'Lake case2 t
 tlo = tiledlayout(fig, 2, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
 ax = gobjects(1, 4);
 for k = 1:4, ax(k) = nexttile(tlo, k); end
-plot_conditional_overlay(ax(1), res1, plot_bin_ratio, [0, 2.8], '95% pointwise band');
-plot_conditional_overlay(ax(2), res2, plot_bin_ratio, [0, 2.8], '95% pointwise band');
+plot_conditional_overlay(ax(1), res1, plot_bin_ratio, [0, 2.8], 'pointwise central 95% simulation interval');
+plot_conditional_overlay(ax(2), res2, plot_bin_ratio, [0, 2.8], 'pointwise central 95% simulation interval');
 plot_ck_overlay(ax(3), C_ck, p31_data, pck_data, [0.1 0.25 0.85], [0.1 0.6 0.1]);
 plot_ck_overlay(ax(4), C_ck, p31_mod, pck_mod, [0.85 0.2 0.2], [0.25 0.25 0.25]);
 text(ax(3),0.07,0.97,'CK test on data','Units','normalized','VerticalAlignment','top','FontName','Arial','FontSize',9);
