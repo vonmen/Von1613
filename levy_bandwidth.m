@@ -1,4 +1,4 @@
-%% Figure 6. Sensitivity of drift, diffusion, and density to bandwidth.
+%% Appendix Figure A. Sensitivity of drift, diffusion, and density to bandwidth.
 
 function levy_bandwidth
 clc; close all;
@@ -55,7 +55,7 @@ save(fullfile(folder,'data','bandwidth_curves.mat'),'factors','C','drift','diffu
     'xGrid','pObs','density','rootsByFit','hS','bw','cutoff','alpha','beta','sigma');
 disp(checks);
 
-%% Plot Figure 6
+%% Plot Appendix Figure A
 fig=figure('Color','w','Position',[60 60 720 533]);
 tiles=tiledlayout(fig,3,1,'TileSpacing','compact','Padding','compact');
 ax1=nexttile(tiles);
@@ -99,7 +99,7 @@ for j=1:numel(panelAxes)
         'VerticalAlignment','top','FontName','Arial','FontWeight','bold','FontSize',12);
 end
 
-%% Export Figure 6
+%% Export Appendix Figure A
 imageDir = outDir;
 if ~isfolder(imageDir), mkdir(imageDir); end
 %% Uniform typography across figures (Arial; ticks 9 pt, labels 10 pt, panels 12 pt)
@@ -117,14 +117,14 @@ for lg = findall(fig,'Type','legend')'
     set(lg,'FontName','Arial','FontSize',9);
 end
 
-exportgraphics(fig,fullfile(imageDir,'Fig6.png'),'Resolution',600);
-exportgraphics(fig,fullfile(imageDir,'Fig6.eps'),'ContentType','vector');
-imwrite(imread(fullfile(imageDir,'Fig6.png')),fullfile(imageDir,'Fig6.tif'), ...
+exportgraphics(fig,fullfile(imageDir,'FigA.png'),'Resolution',600);
+exportgraphics(fig,fullfile(imageDir,'FigA.eps'),'ContentType','vector');
+imwrite(imread(fullfile(imageDir,'FigA.png')),fullfile(imageDir,'FigA.tif'), ...
     'Compression','lzw','Resolution',600);
 fig.PaperUnits = 'inches';
 fig.PaperPosition = [0 0 7.500000 5.552083];
 fig.PaperSize = [7.500000 5.552083];
-print(fig,fullfile(imageDir,'Fig6.pdf'),'-dpdf','-painters');
+print(fig,fullfile(imageDir,'FigA.pdf'),'-dpdf','-painters');
 end
 
 %% Kernel moment estimation

@@ -18,10 +18,9 @@ Lake ecosystems can exhibit tipping dynamics, undergoing abrupt transitions betw
 
 MATLAB; Statistics and Machine Learning Toolbox (`ksdensity`, `ecdf`, `prctile`) and Signal Processing Toolbox (`sgolayfilt`).
 
-Put the data files in the MATLAB working directory; if they are stored elsewhere, update the corresponding paths in the scripts.
+Keep the two input CSV files in the repository's `data/` folder. Run `data`, `D1D2_levy`, `transition`, `survival`, and `residence` to generate Figures 1–5. Run `levy_bandwidth` after `data` to generate Appendix Figure A (bandwidth sensitivity).
 
 ## Data and code
 
 - Processed data set: Figshare, doi:[10.6084/m9.figshare.35231929](https://doi.org/10.6084/m9.figshare.35231929)
-- Archived code: Zenodo, doi: [10.5281/zenodo.24886416](https://doi.org/10.5281/zenodo.24886416)
-
+- Previous archived code (v1.0.2): Zenodo, doi:[10.5281/zenodo.24886416](https://doi.org/10.5281/zenodo.24886416)
