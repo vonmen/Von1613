@@ -24,3 +24,5 @@ Put the data files in the MATLAB working directory; if they are stored elsewhere
 
 - Processed data set: Figshare, doi:[10.6084/m9.figshare.35231929](https://doi.org/10.6084/m9.figshare.35231929)
 - Archived code: Zenodo, doi: [10.5281/zenodo.24886416](https://doi.org/10.5281/zenodo.24886416)
+
+## levy_bandwidth.m generates Appendix Figure A. In release v1.0.2, the output file is named Fig6
